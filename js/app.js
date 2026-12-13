@@ -98,8 +98,8 @@ function renderOnboarding(step) {
       <div class="hero">
         <img src="icons/icon-512.png" alt="">
         <div class="ar">ٱقۡرَأۡ</div>
-        <h1>Learn the Quran,<br>one small step a day</h1>
-        <p>Short, fun lessons with real verses, recitation and quizzes. Free forever. No ads, no account.</p>
+        <h1>Discover Islam,<br>one small step a day</h1>
+        <p>Short lessons that explain Islam and the Quran in plain English, then quiz you. No Arabic needed. Free forever, no ads, no account.</p>
       </div>
       <button class="btn" data-go="1">Get started</button>
     </div>`;
@@ -149,7 +149,7 @@ function courseNodes() {
   return nodes;
 }
 const OFFS = [0, -48, -72, -48, 0, 48, 72, 48];
-const NODE_ICONS = ['open', 'dumbbell', 'puzzle', 'crown'];
+const NODE_ICONS = ['open', 'dumbbell', 'crown'];
 
 function renderLearn() {
   renderTabbar('learn');
@@ -172,7 +172,7 @@ function renderLearn() {
       </div><div class="path">`;
       for (const n of nodes.filter(n => n.u === u)) {
         const cls = n.done ? 'done' : n.locked ? 'locked' : sec.color === 'green' ? '' : sec.color;
-        const ic = n.done ? 'check' : n.locked ? 'lock' : (u.kind === 'facts' ? ['chat', 'chat', 'crown'][n.li] : NODE_ICONS[n.li]);
+        const ic = n.done ? 'check' : n.locked ? 'lock' : (u.kind === 'facts' ? (n.li === lessonCount(u) - 1 ? 'crown' : 'open') : NODE_ICONS[n.li]);
         html += `<div class="node-wrap" style="transform:translateX(${OFFS[n.idx % OFFS.length]}px)" data-node="${n.idx}">
           ${n.current ? '<div class="start-bubble">START</div>' : ''}
           <button class="node ${cls} ${n.current ? 'current' : ''}" data-act="node" data-i="${n.idx}" aria-label="${esc(u.title)} ${n.li + 1}">${icon(ic)}</button>
@@ -204,7 +204,7 @@ function openNode(n, btn) {
   closePopover();
   if (existing) return;
   sfx.tap();
-  const names = n.u.kind === 'facts' ? ['Quiz 1', 'Quiz 2', 'Final quiz'] : LESSON_NAMES;
+  const names = n.u.kind === 'facts' ? (n.u.banks.length > 1 ? ['Learn, part 1', 'Learn, part 2', 'Final quiz'] : ['Learn', 'Final quiz']) : LESSON_NAMES;
   const color = n.done ? 'var(--gold-d)' : n.sec.color === 'green' ? 'var(--green)' : `var(--${n.sec.color})`;
   const pop = document.createElement('div');
   pop.className = 'popover' + (n.locked ? ' locked' : '');
@@ -282,6 +282,10 @@ function exHeader() {
 const kind = (ic, t) => `<div class="ex-kind">${icon(ic).replace('class="icon', 'style="width:18px;height:18px" class="icon')}${t}</div>`;
 const speaker = (v, big) => `<button class="speaker ${big ? 'big' : ''}" data-act="play" data-s="${v.s}" data-v="${v.v}" aria-label="Play recitation">${icon('speaker')}</button>`;
 const tr = v => state.settings.translit && v.tr ? `<div class="tr">${esc(v.tr)}</div>` : '';
+// Arabic is optional: hidden behind a button unless "Show Arabic in lessons" is on
+const arBlock = v => state.settings.showArabic
+  ? `<div class="ar-box"><div class="ar">${esc(v.ar)}</div>${tr(v)}</div>`
+  : `<button class="link arbtn" data-act="showar">Show Arabic</button><div class="ar-box" hidden><div class="ar">${esc(v.ar)}</div>${tr(v)}</div>`;
 
 function choicesHtml(items, ar) {
   return `<div class="choices">${items.map((t, i) =>
@@ -298,20 +302,21 @@ function renderExercise() {
     case 'intro': {
       const m = ex.meta;
       body = `${kind('sparkle', 'New unit')}<div class="intro card">
-        <div class="ar">${esc(m.ar)}</div><h2>${esc(ex.unit.title)}</h2>
-        <p class="muted" style="font-weight:700;margin:4px 0 0">"${esc(m.meaning)}" · Surah ${m.id}</p>
-        <div class="chips"><span class="chip">${ex.count} verse${ex.count > 1 ? 's' : ''}${ex.unit.verses || ex.unit.range ? ' in this unit' : ''}</span><span class="chip">${m.type}</span><span class="chip">${m.count} verses in total</span></div>
+        <h2>${esc(ex.unit.title)}</h2>
+        <p class="muted" style="font-weight:700;margin:4px 0 0">"${esc(m.meaning)}" · Surah ${m.id} of 114</p>
+        <div class="chips"><span class="chip">${ex.count} verse${ex.count > 1 ? 's' : ''}${ex.unit.verses || ex.unit.range ? ' in this unit' : ''}</span><span class="chip">Revealed in ${m.type === 'Meccan' ? 'Makkah' : 'Madinah'}</span></div>
       </div>
-      <p style="font-weight:700;margin:0">In this unit you will meet each verse, hear it recited, learn what it means and practice until you know it.</p>`;
+      ${ex.about ? `<div class="card explain"><h3>What it is about</h3><p>${esc(ex.about.about)}</p><h3>Background</h3><p>${esc(ex.about.context)}</p></div>` : ''}
+      <p style="font-weight:700;margin:0">First you read what each verse says in plain English, then you answer a few questions. No Arabic needed.</p>`;
       footer = `<button class="btn" data-act="continue">Let's go</button>`;
       break;
     }
     case 'teach':
-      body = `${kind('open', 'New verse')}<div class="card teach">
+      body = `${kind('open', 'What it says')}<div class="card teach">
         <div class="num">${v.v}</div>
-        <div class="ar">${esc(v.ar)}</div>${tr(v)}
-        <div class="en">${esc(v.en)}</div>
-        <div class="row">${speaker(v)}</div>
+        <div class="plain">${esc(v.plain || v.en)}</div>
+        ${v.plain ? `<div class="classic"><small>Classic translation</small>${esc(v.en)}</div>` : ''}
+        <div class="row">${speaker(v)}${arBlock(v)}</div>
       </div>
       <p class="muted center" style="font-weight:700;margin:0">${refLabel(v)} · verse ${ex.i + 1} of ${ex.total}</p>`;
       footer = `<button class="btn" data-act="continue">Continue</button>`;
@@ -319,6 +324,22 @@ function renderExercise() {
     case 'mcq':
       body = `${kind('chat', 'Quiz')}<h2>${esc(ex.q)}</h2>${choicesHtml(ex.options)}`;
       break;
+    case 'card':
+      body = `${kind('sparkle', `Learn · ${ex.i + 1} of ${ex.total}`)}<div class="card explain">
+        <h2 style="margin-top:0">${esc(ex.title)}</h2><p>${esc(ex.text)}</p>
+        ${ex.verse ? `<div class="proof"><div class="ref">${esc(refLabel(ex.verse))}</div><div>${esc(ex.verse.en)}</div></div>` : ''}
+      </div>`;
+      footer = `<button class="btn" data-act="continue">Continue</button>`;
+      break;
+    case 'meaning': {
+      const sname = meta(v.s).name;
+      body = ex.mode === 'tr'
+        ? `${kind('open', 'Understand')}<h2>What does this verse mean?</h2>
+          <div class="prompt"><div class="bubble"><div class="en" style="font-style:italic">${esc(v.en)}</div><small class="muted" style="font-weight:700">${esc(sname)}, verse ${v.v}</small></div></div>
+          ${choicesHtml(ex.options)}`
+        : `${kind('open', 'Remember')}<h2>What does verse ${v.v} of ${esc(sname)} say?</h2>${choicesHtml(ex.options)}`;
+      break;
+    }
     case 'ar2en':
       body = `${kind('open', 'Meaning')}<h2>What does this verse mean?</h2>
         <div class="prompt">${speaker(v)}<div class="bubble"><div class="ar">${esc(v.ar)}</div>${tr(v)}</div></div>
@@ -362,7 +383,7 @@ function renderExercise() {
       body = `${kind('shuffle', 'Order')}<h2>${esc(ex.title)}</h2>
         <p class="muted" style="margin:-8px 0 0;font-weight:700">Tap them from first to last.</p>
         <div class="answer-line list" id="ansline"></div>
-        <div class="bank list">${ex.items.map(w => `<button class="tile ar wide" data-act="tile" data-id="${w.id}">${esc(w.t)}</button>`).join('')}</div>`;
+        <div class="bank list">${ex.items.map(w => `<button class="tile ${ex.plain ? 'plain' : 'ar'} wide" data-act="tile" data-id="${w.id}">${esc(w.t)}</button>`).join('')}</div>`;
       break;
     case 'match': {
       const P = Object.fromEntries(ex.pairs.map(p => [p.id, p]));
@@ -401,6 +422,7 @@ function onLessonClick(e) {
   if (act === 'quit') return quitLesson();
   if (act === 'play') return playFromBtn(a);
   if (act === 'continue') return nextExercise();
+  if (act === 'showar') { const b = a.nextElementSibling; if (b) b.hidden = false; a.remove(); return; }
   if (lesson.checked) return;
   if (act === 'choose') {
     sfx.tap();
@@ -472,6 +494,7 @@ function correctText(ex) {
   switch (ex.type) {
     case 'mcq': return ex.options[ex.answer];
     case 'ar2en': return ex.verse.en;
+    case 'meaning': return ex.answer;
     case 'next': return ex.answer.ar;
     case 'complete': return ex.word;
     case 'build': return ex.answer.join(' ');
@@ -485,7 +508,7 @@ function check(ex) {
   switch (ex.type) {
     case 'mcq': ok = lesson.sel === ex.answer; break;
     case 'ar2en': case 'en2ar': case 'tr2ar': case 'listen': ok = ex.options[lesson.sel] === ex.verse; break;
-    case 'next': ok = ex.options[lesson.sel] === ex.answer; break;
+    case 'next': case 'meaning': ok = ex.options[lesson.sel] === ex.answer; break;
     case 'complete': ok = ex.options[lesson.sel] === ex.word; break;
     case 'build': {
       const map = Object.fromEntries(ex.bank.map(w => [w.id, w.t]));
@@ -504,7 +527,7 @@ function check(ex) {
   if (lesson.sel != null) {
     const btns = $app.querySelectorAll('.choice, [data-act="pickword"]');
     btns.forEach((b, i) => {
-      const right = ex.type === 'mcq' ? i === ex.answer : ex.type === 'next' ? ex.options[i] === ex.answer : ex.type === 'complete' ? ex.options[i] === ex.word : ex.options[i] === ex.verse;
+      const right = ex.type === 'mcq' ? i === ex.answer : (ex.type === 'next' || ex.type === 'meaning') ? ex.options[i] === ex.answer : ex.type === 'complete' ? ex.options[i] === ex.word : ex.options[i] === ex.verse;
       b.classList.remove('sel');
       if (right && ok) b.classList.add('right');
       if (i === lesson.sel && !ok) b.classList.add('wrong');
@@ -537,16 +560,16 @@ async function showFeedback(ok, ex, msg) {
   else if (ex.type === 'order' && ex.mode === 'phrases') proofV = ex.ref;
   else if (ex.verse) proofV = ex.verse;
   if (!lesson) return;
-  const isAr = !['mcq', 'ar2en', 'match'].includes(ex.type) && !msg;
+  const isAr = !['mcq', 'ar2en', 'match', 'meaning'].includes(ex.type) && !ex.plain && !msg;
   // Quiz answers are backed by the verse. For verse exercises, show the verse when wrong (unless it is very long or already the answer).
-  const showProof = ex.type === 'mcq' ? !!ex.ref : !ok && !['order', 'build', 'complete', 'next', 'en2ar', 'tr2ar', 'listen'].includes(ex.type);
+  const showProof = ex.type === 'mcq' ? !!ex.ref : ex.type === 'meaning' ? true : !ok && !['order', 'build', 'complete', 'next', 'en2ar', 'tr2ar', 'listen'].includes(ex.type);
   const meaning = !ok && ['order', 'build', 'complete', 'next', 'en2ar', 'tr2ar', 'listen'].includes(ex.type) && proofV && ex.mode !== 'verses' ? `<div style="margin-top:4px;font-weight:600">${esc(proofV.en.length > 160 ? proofV.en.slice(0, 160) + '...' : proofV.en)}</div>` : '';
   const proof = showProof && proofV && ex.type !== 'match' ? `<div class="proof"><div class="ref">${esc(refLabel(proofV))}</div>
-      <div class="ar">${esc(proofV.ar)}</div><div>${esc(proofV.en)}</div></div>` : '';
+      ${state.settings.showArabic ? `<div class="ar">${esc(proofV.ar)}</div>` : ''}<div>${esc(proofV.en)}</div></div>` : '';
   const note = ex.note ? `<div style="margin-top:6px">${esc(ex.note)}</div>` : '';
   f.className = `footer feedback ${ok ? 'ok' : 'bad'}`;
   f.innerHTML = `<div class="fb-head"><span class="fb-badge">${icon(ok ? 'check' : 'x')}</span>${ok ? (msg ? esc(msg) : PRAISE[Math.floor(Math.random() * PRAISE.length)]) : 'Not quite'}</div>
-    <div class="fb-body">${ok ? '' : `Correct answer:${ex.type === 'order' ? `<ol style="margin:4px 0 0;padding-right:22px" dir="rtl">${ex.answer.map(t => `<li class="ar" style="font-size:21px;line-height:1.9">${esc(t)}</li>`).join('')}</ol>` : `<div class="${isAr ? 'ar' : ''}" style="${isAr ? 'font-size:22px;line-height:2' : ''}">${esc(correctText(ex))}</div>`}${meaning}`}${note}${proof}</div>
+    <div class="fb-body">${ok ? '' : `Correct answer:${ex.type === 'order' ? (ex.plain ? `<ol style="margin:4px 0 0;padding-left:22px">${ex.answer.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : `<ol style="margin:4px 0 0;padding-right:22px" dir="rtl">${ex.answer.map(t => `<li class="ar" style="font-size:21px;line-height:1.9">${esc(t)}</li>`).join('')}</ol>`) : `<div class="${isAr ? 'ar' : ''}" style="${isAr ? 'font-size:22px;line-height:2' : ''}">${esc(correctText(ex))}</div>`}${meaning}`}${note}${proof}</div>
     <button class="btn" data-act="continue">${ok ? 'Continue' : 'Got it'}</button>`;
   $app.querySelector('.progress > div').style.width = Math.max(3, (lesson.doneCount / lesson.total) * 100) + '%';
   const cb = $app.querySelector('.combo');
@@ -557,7 +580,7 @@ async function showFeedback(ok, ex, msg) {
 function nextExercise() {
   stopRecitation();
   const ex = lesson.queue[lesson.idx];
-  if (ex && (ex.type === 'teach' || ex.type === 'intro')) lesson.doneCount++;
+  if (ex && (ex.type === 'teach' || ex.type === 'intro' || ex.type === 'card')) lesson.doneCount++;
   lesson.idx++;
   if (lesson.idx >= lesson.queue.length) return finish();
   renderExercise();
@@ -837,16 +860,18 @@ async function renderReview() {
 // ---------- Profile ----------
 function badgesList() {
   const unitDone = id => { const r = unitById(id); return (state.progress[id] || 0) >= lessonCount(r.unit); };
-  const secDone = i => COURSE[i].units.every(u => unitDone(u.id));
+  const secDone = id => { const sec = COURSE.find(x => x.id === id); return !!sec && sec.units.every(u => unitDone(u.id)); };
   return [
     ['First step', 'Finish your first lesson', state.lessonsDone >= 1, 'star'],
     ['On fire', 'Reach a 3 day streak', state.bestStreak >= 3, 'flame'],
     ['Steadfast', 'Reach a 7 day streak', state.bestStreak >= 7, 'flame'],
+    ['The basics', 'Complete "Islam in a Nutshell"', secDone('s0'), 'star'],
     ['The Opening', 'Complete Al-Fatihah', unitDone('u1'), 'open'],
     ['Perfectionist', '5 perfect lessons', state.perfectLessons >= 5, 'target'],
-    ['Foundations', 'Complete section 1', secDone(0), 'trophy'],
-    ['Short Surahs', 'Complete section 2', secDone(1), 'trophy'],
-    ['Treasures', 'Complete section 3', secDone(2), 'crown'],
+    ['Key Surahs', 'Complete "Key Surahs, Explained"', secDone('s1'), 'trophy'],
+    ['Short Surahs', 'Complete "Short Surahs, Explained"', secDone('s2'), 'trophy'],
+    ['Treasures', 'Complete "Treasures"', secDone('s3'), 'crown'],
+    ['Living Islam', 'Complete "Living Islam"', secDone('s4'), 'heart'],
     ['Dedicated', 'Earn 500 XP', state.xp >= 500, 'bolt'],
   ];
 }
@@ -876,7 +901,7 @@ function renderProfile() {
     <div class="stat-grid">
       ${stat('flame', 'var(--flame)', currentStreak(), 'Day streak')}
       ${stat('bolt', 'var(--gold)', state.xp, 'Total XP')}
-      ${stat('open', 'var(--green)', verses, 'Verses learned')}
+      ${stat('open', 'var(--green)', verses, 'Verses explored')}
       ${stat('target', 'var(--blue)', acc, 'Accuracy')}
       ${stat('check', 'var(--purple)', state.lessonsDone, 'Lessons')}
       ${stat('trophy', 'var(--gold-d)', state.bestStreak, 'Best streak')}
@@ -889,6 +914,7 @@ function renderProfile() {
     <div class="card" style="padding:4px 16px">
       <div class="setting"><span>Daily goal</span><div class="seg">${[10, 20, 30, 50].map(g => `<button class="${state.goal === g ? 'on' : ''}" data-act="goal" data-g="${g}">${g}</button>`).join('')}</div></div>
       <div class="setting"><span>Arabic size</span><div class="seg">${[[0.85, 'S'], [1, 'M'], [1.2, 'L'], [1.4, 'XL']].map(([x, l]) => `<button class="${S.arabicScale === x ? 'on' : ''}" data-act="size" data-x="${x}">${l}</button>`).join('')}</div></div>
+      ${sw('showArabic', 'Show Arabic in lessons')}
       ${sw('translit', 'Show transliteration')}
       ${sw('autoplay', 'Auto-play recitation in lessons')}
       ${sw('sound', 'Sound effects')}
@@ -902,8 +928,8 @@ function renderProfile() {
     </div>
     <div class="sect-title">About</div>
     <div class="card about">
-      <p style="margin-top:0"><b style="color:var(--ink)">Quranic Learning is free forever.</b> No ads, no subscriptions, no account. Learning the Book of Allah should be open to everyone.</p>
-      <p>The English translation is a translation of the meaning, not the Quran itself. For correct recitation (tajweed), learn with a qualified teacher too.</p>
+      <p style="margin-top:0"><b style="color:var(--ink)">Quranic Learning is free forever.</b> No ads, no subscriptions, no account. Understanding Islam should be open to everyone.</p>
+      <p>Lessons explain the meaning in plain English, following mainstream scholarship. The plain-English lines are simple explanations of the meaning; the classic translation is by Pickthall. Neither replaces the Arabic Quran, and for deeper questions a knowledgeable teacher or imam is the best guide.</p>
       <p style="margin-bottom:0">Sources: Arabic Uthmani text from the Noble Quran Encyclopedia and transliteration from Tanzil.net, via the quran-json project (CC BY 4.0). English translation by Marmaduke Pickthall (1930, public domain). Recitation by Mishary Rashid Alafasy, streamed from EveryAyah.com. Fonts: Amiri Quran and Nunito (SIL Open Font License).</p>
     </div>
   </div>`;

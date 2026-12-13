@@ -19,7 +19,7 @@ const DEFAULTS = {
   answered: 0,
   lastRead: null,         // { s, v }
   bookmarks: [],          // ['2:255', ...]
-  settings: { translit: true, translation: true, sound: true, autoplay: true, arabicScale: 1 },
+  settings: { translit: true, translation: true, sound: true, autoplay: false, arabicScale: 1, showArabic: false },
 };
 
 function merge(base, saved) {

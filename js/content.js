@@ -1,3 +1,4 @@
+import { NEW_FACTS } from './learn.js';
 // Course content for Quranic Learning.
 // Hand-written questions: the first option is always the correct one (options are shuffled at runtime).
 // "ref" points to a verse (surah:verse). The app shows that verse's Arabic and translation as proof after answering.
@@ -53,6 +54,8 @@ export const FACTS = {
     { q: 'Which prophet is mentioned by name the most in the Quran?', o: ['Musa (Moses)', 'Ibrahim (Abraham)', 'Isa (Jesus)', 'Nuh (Noah)'], note: 'Musa is named more than 130 times.' },
   ],
 };
+
+Object.assign(FACTS, NEW_FACTS);
 
 // Insight questions for each surah unit (used in the "Master" lesson)
 export const INSIGHTS = {
@@ -145,17 +148,25 @@ export const INSIGHTS = {
 // The learning path. Sections > units > lessons (lessons are generated for surah units).
 export const COURSE = [
   {
-    id: 's1', title: 'Foundations', subtitle: 'Start your journey', color: 'green',
+    id: 's0', title: 'Islam in a Nutshell', subtitle: 'The basics, explained simply', color: 'teal',
     units: [
+      { id: 'islam', kind: 'facts', title: 'What is Islam?', desc: 'One God, and the six beliefs', icon: 'star', banks: ['islam1', 'islam2'] },
+      { id: 'pillars', kind: 'facts', title: 'The Five Pillars', desc: 'Faith, prayer, charity, fasting, pilgrimage', icon: 'home', banks: ['pillars1', 'pillars2'] },
+      { id: 'prophet', kind: 'facts', title: 'The Prophet Muhammad ﷺ', desc: 'His life, from Makkah to Madinah', icon: 'people', banks: ['prophet1', 'prophet2'] },
       { id: 'basics', kind: 'facts', title: 'Quran Basics', desc: 'What the Quran is and how it came', icon: 'book', banks: ['basics1', 'basics2'] },
-      { id: 'u1', kind: 'surah', surah: 1, title: 'Al-Fatihah', desc: 'The Opening, recited in every prayer', icon: 'star' },
-      { id: 'u112', kind: 'surah', surah: 112, title: 'Al-Ikhlas', desc: 'The Oneness of Allah', icon: 'one' },
-      { id: 'u113', kind: 'surah', surah: 113, title: 'Al-Falaq', desc: 'Refuge in the Lord of daybreak', icon: 'sun' },
-      { id: 'u114', kind: 'surah', surah: 114, title: 'An-Nas', desc: 'Refuge in the Lord of mankind', icon: 'shield' },
     ],
   },
   {
-    id: 's2', title: 'Short Surahs', subtitle: 'Learn the last part of the Quran', color: 'blue',
+    id: 's1', title: 'Key Surahs, Explained', subtitle: 'What Muslims recite every day', color: 'green',
+    units: [
+      { id: 'u1', kind: 'surah', surah: 1, title: 'Al-Fatihah', desc: 'The Opening, recited in every prayer', icon: 'star' },
+      { id: 'u112', kind: 'surah', surah: 112, title: 'Al-Ikhlas', desc: 'The Oneness of God', icon: 'one' },
+      { id: 'u113', kind: 'surah', surah: 113, title: 'Al-Falaq', desc: 'Protection at daybreak', icon: 'sun' },
+      { id: 'u114', kind: 'surah', surah: 114, title: 'An-Nas', desc: 'Protection from inner whispers', icon: 'shield' },
+    ],
+  },
+  {
+    id: 's2', title: 'Short Surahs, Explained', subtitle: 'Big ideas in a few verses', color: 'blue',
     units: [
       { id: 'u108', kind: 'surah', surah: 108, title: 'Al-Kawthar', desc: 'The gift of abundance', icon: 'drop' },
       { id: 'u103', kind: 'surah', surah: 103, title: "Al-'Asr", desc: 'Time, and how not to lose', icon: 'clock' },
@@ -178,6 +189,14 @@ export const COURSE = [
       { id: 'prophets', kind: 'facts', title: 'Prophets in the Quran', desc: 'Stories of the messengers', icon: 'people', banks: ['prophets1', 'prophets2'] },
     ],
   },
+  {
+    id: 's4', title: 'Living Islam', subtitle: 'Daily life of a Muslim', color: 'green',
+    units: [
+      { id: 'prayer', kind: 'facts', title: 'How Muslims Pray', desc: 'Washing, direction and the steps of prayer', icon: 'moon', banks: ['prayer1'] },
+      { id: 'ramadan', kind: 'facts', title: 'Ramadan and Eid', desc: 'The month of fasting and the two festivals', icon: 'sun', banks: ['ramadan1'] },
+      { id: 'manners', kind: 'facts', title: 'Character and Manners', desc: 'Kindness, honesty and respect', icon: 'heart', banks: ['manners1'] },
+    ],
+  },
 ];
 
-export const LESSON_NAMES = ['Learn', 'Practice', 'Build', 'Master'];
+export const LESSON_NAMES = ['Understand', 'Practice', 'Master'];

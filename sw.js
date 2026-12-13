@@ -1,13 +1,13 @@
 // Offline support. App code: network first (so updates arrive), cache as fallback.
 // Quran data, fonts and icons: cache first (they never change).
 // Progress lives in localStorage and is never touched by updates.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data-v1';
 
 const SHELL_FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/content.js', 'js/engine.js', 'js/data.js', 'js/audio.js', 'js/store.js', 'js/icons.js',
+  'js/app.js', 'js/content.js', 'js/learn.js', 'js/engine.js', 'js/data.js', 'js/audio.js', 'js/store.js', 'js/icons.js',
   'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/amiri-quran.woff2', 'fonts/nunito-400.woff2', 'fonts/nunito-600.woff2', 'fonts/nunito-700.woff2', 'fonts/nunito-800.woff2', 'fonts/nunito-900.woff2',
   'data/meta.json',

@@ -422,3 +422,22 @@ input { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Understanding lessons (no Arabic needed) ---------- */
+:root { --teal: #0E8A86; --teal-d: #096A67; }
+.teal-bg { background: var(--teal); box-shadow: 0 4px 0 var(--teal-d); }
+.node.teal { --c: var(--teal); --cd: var(--teal-d); }
+.teach .plain { font-weight: 800; font-size: 21px; line-height: 1.4; margin: 12px 4px 6px; }
+.teach .classic { color: var(--muted); font-size: 14.5px; font-style: italic; line-height: 1.45; margin: 10px 6px 0; }
+.teach .classic small { display: block; font-style: normal; font-weight: 800; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.teach .row { flex-wrap: wrap; align-items: center; }
+.ar-box { width: 100%; margin-top: 6px; }
+.ar-box .ar { font-size: calc(30px * var(--arabic-scale)); line-height: 1.9; }
+.arbtn { padding: 8px 10px; }
+.explain { text-align: left; }
+.explain h2 { font-size: 22px; line-height: 1.2; }
+.explain h3 { font-size: 15px; margin: 2px 0 4px; color: var(--green-ink); text-transform: uppercase; letter-spacing: .04em; }
+.explain h3 + p { margin-top: 0; }
+.explain p { font-size: 16.5px; line-height: 1.55; font-weight: 600; }
+.explain .proof { background: var(--bg); }
+.tile.plain { font-size: 16px; line-height: 1.4; font-weight: 700; text-align: left; }

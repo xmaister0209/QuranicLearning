@@ -1,5 +1,6 @@
 // Builds lessons (lists of exercises) from the course content and the Quran data.
 import { FACTS, INSIGHTS, COURSE } from './content.js';
+import { ABOUT, PLAIN, plainOf, CARDS } from './learn.js';
 import { loadSurah, verse, parseRef, meta } from './data.js';
 import { state } from './store.js';
 
@@ -34,11 +35,12 @@ export function unitById(id) {
   for (const sec of COURSE) for (const u of sec.units) if (u.id === id) return { unit: u, section: sec };
   return null;
 }
-export function lessonCount(unit) { return unit.kind === 'facts' ? 3 : 4; }
+// facts units: one lesson per question bank plus a final quiz. Surah units: Understand, Practice, Master.
+export function lessonCount(unit) { return unit.kind === 'facts' ? unit.banks.length + 1 : 3; }
 
 // Verses that belong to a surah unit
 export async function unitVerses(unit) {
-  const all = await loadSurah(unit.surah);
+  const all = (await loadSurah(unit.surah)).map(v => ({ ...v, plain: plainOf(v.s, v.v) }));
   if (unit.verses) return unit.verses.map(n => all[n - 1]);
   if (unit.range) return all.slice(unit.range[0] - 1, unit.range[1]);
   return all;
@@ -114,6 +116,23 @@ const mk = {
     if (new Set(win).size !== win.length) return null;
     return { type: 'order', mode: 'phrases', title: start === 0 ? 'Put the beginning of the verse in order' : 'Put these phrases in order', items: shuffle(win.map((t, i) => ({ id: 'p' + i, t }))), answer: win, ref: v, key: vkey(v) };
   },
+  // English-only understanding exercises
+  meaning(v, U) {
+    if (!v.plain) return null;
+    const others = uniqBy([...U.filter(x => x.v !== v.v && x.plain).map(x => x.plain), ...shuffle(PLAIN_POOL.filter(p => p.s !== v.s)).map(p => p.t)], x => x).filter(x => x !== v.plain);
+    if (others.length < 2) return null;
+    const mode = rnd(2) ? 'num' : 'tr';
+    return { type: 'meaning', mode, verse: v, answer: v.plain, options: shuffle([v.plain, ...others.slice(0, 3)]), key: vkey(v) };
+  },
+  orderIdeas(U) {
+    const usable = U.filter(v => v.plain);
+    if (usable.length < 3) return null;
+    if (new Set(usable.map(v => v.plain)).size !== usable.length) return null;
+    const len = Math.min(usable.length > 6 ? 4 : 5, usable.length);
+    const start = rnd(usable.length - len + 1);
+    const win = usable.slice(start, start + len);
+    return { type: 'order', mode: 'ideas', plain: true, title: start === 0 ? 'Put what the surah says in order' : 'Put these verses in order', items: shuffle(win.map((v, i) => ({ id: 'o' + i, t: v.plain }))), answer: win.map(v => v.plain), ref: win[0], key: vkey(win[0]) };
+  },
   match(U) {
     const sh = uniqBy(U.filter(short), v => v.ar);
     if (sh.length < 3) return null;
@@ -130,64 +149,55 @@ export function mcqFrom(item, key) {
 
 function factsBank(bankId) { return FACTS[bankId].map((it, i) => mcqFrom(it, `q:${bankId}:${i}`)); }
 
+// All plain-English verses, used for wrong options in meaning questions
+const PLAIN_POOL = Object.entries(PLAIN).flatMap(([s, p]) => (Array.isArray(p) ? p.map((t, i) => ({ s: +s, v: i + 1, t })) : Object.entries(p).map(([v, t]) => ({ s: +s, v: +v, t }))));
+
+async function cardsOf(bankId) {
+  const out = [];
+  const list = CARDS[bankId] || [];
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    let v = null; try { v = c.ref ? await refVerse(c.ref) : null; } catch (e) {}
+    out.push({ type: 'card', title: c.t, text: c.x, verse: v, i, total: list.length });
+  }
+  return out;
+}
+
 // ---------- Lessons ----------
 export async function buildLesson(unitId, lessonIndex) {
   const { unit } = unitById(unitId);
   if (unit.kind === 'facts') {
-    const [b1, b2] = unit.banks;
-    if (lessonIndex === 0) return shuffle(factsBank(b1));
-    if (lessonIndex === 1) return shuffle(factsBank(b2));
-    return pick([...factsBank(b1), ...factsBank(b2)], 10);
+    const banks = unit.banks;
+    if (lessonIndex < banks.length) {
+      // explain first, then ask
+      return [...await cardsOf(banks[lessonIndex]), ...shuffle(factsBank(banks[lessonIndex]))];
+    }
+    return pick(banks.flatMap(factsBank), 10);
   }
   const U = await unitVerses(unit);
-  const P = await pool(unit.surah);
   const insights = (INSIGHTS[unit.surah] || []).map((it, i) => mcqFrom(it, `i:${unit.surah}:${i}`));
   const m = meta(unit.surah);
   const clean = a => a.filter(Boolean);
-  const onePer = (fns) => U.map(v => { const fn = fns[rnd(fns.length)]; return fn(v, U, P); });
 
   if (lessonIndex === 0) {
-    const out = [{ type: 'intro', unit, meta: m, count: U.length }];
+    // Understand: what the surah is about, then each verse explained, with a question after every two verses
+    const out = [{ type: 'intro', unit, meta: m, count: U.length, about: ABOUT[unit.surah] }];
     U.forEach((v, i) => {
       out.push(mk.teach(v, i, U.length));
-      if (i >= 1) out.push((i % 2 ? mk.ar2en : mk.tr2ar)(U[i - 1], U, P));
+      if (i % 2 === 1) out.push(mk.meaning(U[i - 1], U));
     });
-    out.push(mk.ar2en(U[U.length - 1], U, P));
-    const match = mk.match(U);
-    if (match) out.push(match);
+    out.push(mk.meaning(U[U.length - 1], U));
+    out.push(mk.orderIdeas(U));
     return clean(out);
   }
   if (lessonIndex === 1) {
-    let out = clean([
-      ...onePer([mk.ar2en, mk.en2ar, mk.listen, mk.tr2ar]),
-      ...pick(U, 2).map(v => mk.next(v, U, P)),
-      mk.match(U),
-      U.length < 4 ? mk.ar2en(U[rnd(U.length)], U, P) : null,
-      U.length < 4 ? mk.listen(U[rnd(U.length)], U, P) : null,
-    ]);
+    // Practice: what each verse says, plus the questions about the surah
+    const out = clean([...U.map(v => mk.meaning(v, U)), ...insights.slice(0, 3), mk.orderIdeas(U)]);
     return shuffle(out).slice(0, 10);
   }
-  if (lessonIndex === 2) {
-    let out = clean([
-      ...U.map(v => mk.build(v, U, P) || mk.complete(v, U, P)),
-      ...pick(U, 2).map(v => mk.complete(v, U, P)),
-      mk.orderVerses(U),
-      ...U.map(v => tokens(v.ar).length > 10 ? mk.orderPhrases(v) : null),
-      ...pick(U, 2).map(v => mk.next(v, U, P)),
-    ]);
-    if (out.length < 6) out.push(...clean(pick(U, 6 - out.length).map(v => mk.en2ar(v, U, P))));
-    return shuffle(out).slice(0, 10);
-  }
-  // Master
-  let out = clean([
-    ...insights,
-    ...pick(U, 3).map(v => mk.build(v, U, P) || mk.orderPhrases(v) || mk.complete(v, U, P)),
-    ...pick(U, 2).map(v => mk.next(v, U, P)),
-    ...pick(U, 2).map(v => mk.listen(v, U, P)),
-    mk.orderVerses(U),
-    mk.en2ar(U[rnd(U.length)], U, P),
-  ]);
-  return shuffle(out).slice(0, 12);
+  // Master: everything about the surah
+  const out = clean([...insights, ...pick(U, Math.min(U.length, 5)).map(v => mk.meaning(v, U)), mk.orderIdeas(U)]);
+  return shuffle(out).slice(0, 10);
 }
 
 // ---------- Review ----------
@@ -199,17 +209,17 @@ export function learnedUnits() {
 
 export async function buildReview(mode = 'mix') {
   const ex = [];
-  const P = await pool(0);
   const mistakeKeys = shuffle(Object.keys(state.mistakes)).slice(0, 10);
   for (const k of mistakeKeys) {
     const [t, a, b] = k.split(':');
     if (t === 'q' && FACTS[a] && FACTS[a][b]) ex.push(mcqFrom(FACTS[a][b], k));
     else if (t === 'i' && INSIGHTS[a] && INSIGHTS[a][b]) ex.push(mcqFrom(INSIGHTS[a][b], k));
     else if (t === 'v') {
-      const v = await verse(+a, +b);
-      const U = await loadSurah(+a);
-      const fns = [mk.en2ar, mk.ar2en, mk.listen, mk.build, mk.complete];
-      ex.push(fns[rnd(fns.length)](v, U.slice(Math.max(0, v.v - 4), v.v + 3), P) || mk.ar2en(v, U.slice(0, 8), P));
+      // old verse mistakes come back as "what does it say" questions (no Arabic)
+      const U = (await loadSurah(+a)).map(x => ({ ...x, plain: plainOf(x.s, x.v) }));
+      const v = U[+b - 1];
+      const e = v && mk.meaning(v, U);
+      if (e) ex.push(e); else delete state.mistakes[k];
     }
   }
   if (mode === 'mistakes') return ex.filter(Boolean);
@@ -223,10 +233,9 @@ export async function buildReview(mode = 'mix') {
       ex.push(mcqFrom(FACTS[bank][i], `q:${bank}:${i}`));
     } else {
       const U = await unitVerses(u);
-      const v = U[rnd(U.length)];
-      const fns = [mk.en2ar, mk.ar2en, mk.listen, mk.next, mk.build, mk.complete];
-      const e = fns[rnd(fns.length)](v, U, P);
-      if (e) ex.push(e);
+      const ins = INSIGHTS[u.surah] || [];
+      if (ins.length && rnd(3) === 0) { const i = rnd(ins.length); ex.push(mcqFrom(ins[i], `i:${u.surah}:${i}`)); }
+      else { const e = mk.meaning(U[rnd(U.length)], U); if (e) ex.push(e); }
     }
   }
   return uniqBy(ex.filter(Boolean), e => e.type + (e.key || e.q || ''));
